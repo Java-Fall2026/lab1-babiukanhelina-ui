@@ -8,52 +8,87 @@ import ua.restaurant.io.AppProperties;
 import ua.restaurant.io.DataLoader;
 import ua.restaurant.io.FileStorage;
 import ua.restaurant.io.LoadResult;
+import ua.restaurant.model.Customer;
+import ua.restaurant.model.Reservation;
+import ua.restaurant.model.ReservationStatus;
 import ua.restaurant.model.RestaurantOrder;
 import ua.restaurant.model.RestaurantTable;
-import ua.restaurant.repository.EntityRepository;
+import ua.restaurant.model.TableZone;
+import ua.restaurant.repository.RestaurantOrderRepository;
+import ua.restaurant.repository.RestaurantTableRepository;
 import java.io.IOException;
 import java.io.InputStream;
-import java.nio.file.Path;
+import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.List;
 import java.util.Properties;
 
 public final class Main {
     private static final Logger LOGGER = LoggerFactory.getLogger(Main.class);
+
     private Main() { }
+
     public static void main(String[] args) throws IOException {
         Properties properties = new Properties();
         try (InputStream input = Main.class.getResourceAsStream("/app.properties")) {
-            if (input == null) throw new IOException("Missing resource: app.properties");
+            if (input == null) {
+                throw new IOException("Missing resource: app.properties");
+            }
             properties.load(input);
         }
-        Path tablesPath = configuredPath(properties, "tables.path");
-        Path ordersPath = configuredPath(properties, "orders.path");
-        Path brokenPath = configuredPath(properties, "broken.path");
-        Path savedPath = configuredPath(properties, "saved.path");
+
+        AppProperties config = new AppProperties(properties);
+        var tablesPath = config.path("tables.path");
+        var ordersPath = config.path("orders.path");
+        var brokenPath = config.path("broken.path");
+        var savedPath = config.path("saved.path");
+
         try (var factory = Validation.buildDefaultValidatorFactory()) {
             Validator validator = factory.getValidator();
-            EntityRepository<RestaurantTable> tables = new EntityRepository<>(RestaurantTable::identity);
-            EntityRepository<RestaurantOrder> orders = new EntityRepository<>(RestaurantOrder::identity);
-            LoadResult tableResult = new DataLoader<>(RestaurantTable.class, validator, tables,
-                    RestaurantTable::identity).load(tablesPath);
-            LoadResult orderResult = new DataLoader<>(RestaurantOrder.class, validator, orders,
-                    RestaurantOrder::identity).load(ordersPath);
+            RestaurantTableRepository tables = new RestaurantTableRepository();
+            RestaurantOrderRepository orders = new RestaurantOrderRepository();
+
+            LoadResult tableResult = new DataLoader<>(
+                    RestaurantTable.class, validator, tables, RestaurantTable::identity).load(tablesPath);
+            LoadResult orderResult = new DataLoader<>(
+                    RestaurantOrder.class, validator, orders, RestaurantOrder::getOrderId).load(ordersPath);
+
             printSummary("Столики", tableResult);
             printSummary("Замовлення", orderResult);
-            new DataLoader<>(RestaurantTable.class, validator, tables,
-                    RestaurantTable::identity).load(brokenPath);
-            orders.add(new RestaurantOrder("ORD-DEMO", java.time.LocalDate.now(), 450.00, 25.00));
-            System.out.println("До репозиторію додано демонстраційне замовлення ORD-DEMO.");
+
+            LoadResult brokenResult = new DataLoader<>(
+                    RestaurantTable.class, validator, tables, RestaurantTable::identity).load(brokenPath);
+            printSummary("Пошкоджений файл", brokenResult);
+
+            Reservation demoReservation = new Reservation(
+                    new Customer("+380501234567", "Demo Guest", "demo@example.com"),
+                    new RestaurantTable(199, 4, TableZone.VIP),
+                    LocalDate.now(), LocalTime.of(18, 0), LocalTime.of(19, 30),
+                    2, ReservationStatus.CONFIRMED);
+            orders.add(new RestaurantOrder("ORD-DEMO", demoReservation, 450.00, 25.00));
+            LOGGER.info("Added demonstration order ORD-DEMO before saving.");
+
             FileStorage<RestaurantOrder> storage = new FileStorage<>(RestaurantOrder.class);
-            storage.save(savedPath, orders.findAll());
-            List<RestaurantOrder> restored = storage.load(savedPath);
-            System.out.println("Порівняння після збереження та повторного завантаження: "
-                    + orders.findAll().equals(restored));
+            List<RestaurantOrder> beforeSave = orders.findAll();
+            storage.save(savedPath, beforeSave);
+            List<RestaurantOrder> afterLoad = storage.load(savedPath);
+
+            boolean sameContent = beforeSave.equals(afterLoad)
+                    && beforeSave.size() == afterLoad.size()
+                    && beforeSave.stream().allMatch(original -> {
+                        RestaurantOrder restored = afterLoad.stream()
+                                .filter(item -> item.getOrderId().equals(original.getOrderId()))
+                                .findFirst().orElse(null);
+                        return restored != null
+                                && original.getReservation().equals(restored.getReservation())
+                                && Double.compare(original.getTotalAmount(), restored.getTotalAmount()) == 0
+                                && Double.compare(original.getDiscountAmount(), restored.getDiscountAmount()) == 0;
+                    });
+            System.out.println("Повторне завантаження збереженого файлу: "
+                    + (sameContent ? "вміст збігається" : "виявлено розбіжності"));
         }
     }
-    private static Path configuredPath(Properties properties, String key) {
-        return new AppProperties(properties).path(key);
-    }
+
     private static void printSummary(String label, LoadResult result) {
         System.out.printf("%s: прочитано %d, додано %d, відхилено %d%n",
                 label, result.readCount(), result.addedCount(), result.rejected().size());
