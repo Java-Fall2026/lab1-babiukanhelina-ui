@@ -35,6 +35,7 @@ public class DataLoader<T> {
         } catch (IOException | RuntimeException exception) {
             LOGGER.error("Unable to read data file {}", path, exception);
             rejected.add(new RejectedRecord(0, "file", "Не вдалося прочитати файл: " + exception.getMessage()));
+            LOGGER.error("File {}: read=0, added=0, rejected=1", path);
             return new LoadResult(0, 0, rejected);
         }
         int added = 0;
