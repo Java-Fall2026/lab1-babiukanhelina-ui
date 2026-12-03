@@ -35,6 +35,7 @@ public final class Main {
                 throw new IOException("Missing resource: app.properties");
             }
             properties.load(input);
+            LOGGER.info("Loaded application configuration from app.properties.");
         }
 
         AppProperties config = new AppProperties(properties);
