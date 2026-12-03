@@ -6,11 +6,13 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import ua.restaurant.validation.ValidReservationTime;
+import ua.restaurant.validation.ValidGuestCount;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.Objects;
 
 @ValidReservationTime
+@ValidGuestCount
 public class Reservation {
     @Valid
     @NotNull(message = "Необхідно вказати клієнта")
