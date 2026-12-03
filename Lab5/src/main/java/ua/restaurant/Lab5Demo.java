@@ -16,6 +16,7 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 import java.util.TreeSet;
 import java.util.stream.Stream;
 
@@ -159,7 +160,8 @@ public final class Lab5Demo {
                 System.out.println(date + ": " + groupedOrders));
         System.out.println("Кількість замовлень за датами: "
                 + orderRepository.countByReservationDate());
-        System.out.println("Загальна сума всіх замовлень: " + orderRepository.totalAmountSum());
+        System.out.println("Загальна сума всіх замовлень: "
+                + String.format(Locale.US, "%.2f", orderRepository.totalAmountSum()));
         System.out.println("Статистика сум замовлень: " + orderRepository.totalAmountStatistics());
     }
 
@@ -167,7 +169,7 @@ public final class Lab5Demo {
         RestaurantOrderRepository emptyRepository = new RestaurantOrderRepository();
         System.out.println("\n7. АГРЕГАЦІЯ ДЛЯ ПОРОЖНЬОГО РЕПОЗИТОРІЮ");
         System.out.println("Сума замовлень у порожньому репозиторії: "
-                + emptyRepository.totalAmountSum());
+                + String.format(Locale.US, "%.2f", emptyRepository.totalAmountSum()));
         System.out.println("Статистика порожнього репозиторію: "
                 + emptyRepository.totalAmountStatistics());
         System.out.println("Optional для відсутнього об'єкта: "
