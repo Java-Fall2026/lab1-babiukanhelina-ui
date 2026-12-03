@@ -4,6 +4,7 @@ import jakarta.validation.Validation;
 import jakarta.validation.Validator;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import ua.restaurant.io.AppProperties;
 import ua.restaurant.io.DataLoader;
 import ua.restaurant.io.FileStorage;
 import ua.restaurant.io.LoadResult;
@@ -49,9 +50,7 @@ public final class Main {
         }
     }
     private static Path configuredPath(Properties properties, String key) {
-        String value = properties.getProperty(key);
-        if (value == null || value.isBlank()) throw new IllegalArgumentException("Missing property: " + key);
-        return Path.of(value);
+        return new AppProperties(properties).path(key);
     }
     private static void printSummary(String label, LoadResult result) {
         System.out.printf("%s: прочитано %d, додано %d, відхилено %d%n",
