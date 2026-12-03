@@ -138,3 +138,30 @@ Set-Location .\Lab4
 ```
 
 Для роботи потрібен JDK 21.
+
+
+---
+
+# Лабораторна робота № 5 — Comparable, Comparator та Stream API
+
+Проєкт ЛР5 розміщено окремо в [Lab5](./Lab5/). Він продовжує ту саму ресторанну предметну область, використовує узагальнений репозиторій і додає два доменні репозиторії.
+
+## Реалізація
+
+- Доменні `RestaurantTableRepository` і `RestaurantOrderRepository`, що успадковують `GenericRepository<T>`.
+- Природний порядок `Comparable<T>`, багаторівневі компаратори та сортування ідентифікаторів `ASC` / `DESC`.
+- Пошук через Stream API, `Optional`, групування `groupingBy`, підрахунок та агрегація.
+- Демонстрація `TreeSet`, одноразовості Stream, логування й 21 тест JUnit 5.
+
+Повний опис і спосіб запуску: [Lab5/README.md](./Lab5/README.md).
+
+## Запуск ЛР5 у Windows PowerShell
+
+З кореня репозиторію:
+
+```powershell
+.\gradlew.bat -p .\Lab5 clean test build
+.\gradlew.bat -p .\Lab5 run
+```
+
+Потрібен JDK 21.

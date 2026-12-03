@@ -28,3 +28,11 @@ jobs:
       - name: Run SearchBenchmark
         working-directory: Lab4
         run: ../gradlew runSearchBenchmark --no-daemon
+
+      - name: Build and test Lab 5 project
+        working-directory: Lab5
+        run: ../gradlew clean test build --no-daemon
+
+      - name: Run Lab 5 demonstration
+        working-directory: Lab5
+        run: ../gradlew run --no-daemon
