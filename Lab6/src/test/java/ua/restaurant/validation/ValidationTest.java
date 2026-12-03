@@ -101,6 +101,11 @@ class ValidationTest {
                 .stream().anyMatch(v -> v.getPropertyPath().toString().equals("reservation.endTime")));
     }
 
+    @Test
+    void discountMustNotBeNegative() {
+        assertHasField(order("ORD-205", 100.0, -1.0, validReservation()), "discountAmount");
+    }
+
     private static void assertHasField(Object value, String field) {
         assertTrue(validator.validate(value).stream()
                 .anyMatch(v -> v.getPropertyPath().toString().equals(field)));
