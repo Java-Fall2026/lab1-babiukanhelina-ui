@@ -36,3 +36,11 @@ jobs:
       - name: Run Lab 5 demonstration
         working-directory: Lab5
         run: ../gradlew run --no-daemon
+
+      - name: Build and test Lab 6 project
+        working-directory: Lab6
+        run: ../gradlew clean test build --no-daemon
+
+      - name: Run Lab 6 demonstration
+        working-directory: Lab6
+        run: ../gradlew run --no-daemon
