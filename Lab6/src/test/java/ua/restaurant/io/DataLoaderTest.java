@@ -2,21 +2,22 @@ package ua.restaurant.io;
 
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
+import jakarta.validation.ValidatorFactory;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import ua.restaurant.model.RestaurantTable;
-import ua.restaurant.model.TableZone;
-import ua.restaurant.repository.EntityRepository;
+import ua.restaurant.repository.RestaurantTableRepository;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Properties;
 import static org.junit.jupiter.api.Assertions.*;
 
 class DataLoaderTest {
-    @TempDir Path tempDir;
-    private static jakarta.validation.ValidatorFactory factory;
+    @TempDir
+    Path tempDir;
+    private static ValidatorFactory factory;
     private static Validator validator;
 
     @BeforeAll
@@ -24,29 +25,35 @@ class DataLoaderTest {
         factory = Validation.buildDefaultValidatorFactory();
         validator = factory.getValidator();
     }
+
     @AfterAll
-    static void tearDown() { factory.close(); }
+    static void tearDown() {
+        factory.close();
+    }
 
     @Test
-    void invalidRecordsAreRejectedAndValidRecordsAdded() throws Exception {
+    void invalidRecordsAreRejectedAndOnlyValidRecordsAreAdded() throws Exception {
         Path file = tempDir.resolve("invalid.json");
         Files.writeString(file, """
                 [
                   {"tableNumber":1,"capacity":4,"zone":"VIP"},
-                  {"tableNumber":0,"capacity":4,"zone":"VIP"}
+                  {"tableNumber":0,"capacity":4,"zone":"VIP"},
+                  {"tableNumber":2,"capacity":0,"zone":"BAR"}
                 ]
                 """);
-        EntityRepository<RestaurantTable> repository =
-                new EntityRepository<>(RestaurantTable::identity);
+        RestaurantTableRepository repository = new RestaurantTableRepository();
+
         LoadResult result = new DataLoader<>(RestaurantTable.class, validator,
                 repository, RestaurantTable::identity).load(file);
-        assertEquals(2, result.readCount());
+
+        assertEquals(3, result.readCount());
         assertEquals(1, result.addedCount());
-        assertFalse(result.rejected().isEmpty());
+        assertEquals(2, result.rejected().size());
+        assertEquals(1, repository.size());
     }
 
     @Test
-    void duplicateIdentitiesAreRejected() throws Exception {
+    void duplicateIdentityIsRejectedInsteadOfEscapingAsException() throws Exception {
         Path file = tempDir.resolve("duplicates.json");
         Files.writeString(file, """
                 [
@@ -54,24 +61,46 @@ class DataLoaderTest {
                   {"tableNumber":1,"capacity":6,"zone":"BAR"}
                 ]
                 """);
-        EntityRepository<RestaurantTable> repository =
-                new EntityRepository<>(RestaurantTable::identity);
+        RestaurantTableRepository repository = new RestaurantTableRepository();
+
         LoadResult result = new DataLoader<>(RestaurantTable.class, validator,
                 repository, RestaurantTable::identity).load(file);
+
         assertEquals(1, result.addedCount());
-        assertTrue(result.rejected().stream().anyMatch(r -> r.field().equals("identity")));
+        assertEquals(1, result.rejected().size());
+        assertEquals("identity", result.rejected().get(0).field());
     }
 
     @Test
-    void brokenAndMissingFilesDoNotCrashLoader() throws Exception {
+    void brokenAndMissingFilesAreReturnedAsRejectedFileResults() throws Exception {
         Path broken = tempDir.resolve("broken.json");
         Files.writeString(broken, "[{ broken");
-        EntityRepository<RestaurantTable> repository =
-                new EntityRepository<>(RestaurantTable::identity);
+        RestaurantTableRepository repository = new RestaurantTableRepository();
         DataLoader<RestaurantTable> loader = new DataLoader<>(
                 RestaurantTable.class, validator, repository, RestaurantTable::identity);
+
         assertEquals(1, loader.load(broken).rejected().size());
         assertEquals(1, loader.load(tempDir.resolve("missing.json")).rejected().size());
+    }
+
+    @Test
+    void nullRecordIsRejectedWithoutStoppingOtherRecords() throws Exception {
+        Path file = tempDir.resolve("null-record.json");
+        Files.writeString(file, """
+                [
+                  {"tableNumber":1,"capacity":4,"zone":"VIP"},
+                  null,
+                  {"tableNumber":2,"capacity":6,"zone":"BAR"}
+                ]
+                """);
+        RestaurantTableRepository repository = new RestaurantTableRepository();
+
+        LoadResult result = new DataLoader<>(RestaurantTable.class, validator,
+                repository, RestaurantTable::identity).load(file);
+
+        assertEquals(3, result.readCount());
+        assertEquals(2, result.addedCount());
+        assertEquals(1, result.rejected().size());
     }
 
     @Test
