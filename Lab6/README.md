@@ -23,8 +23,8 @@
 
 З кореня репозиторію:
 ```powershell
-.gradlew -p Lab6 clean test
-.gradlew -p Lab6 run
+.\gradlew -p Lab6 clean test
+.\gradlew -p Lab6 run
 ```
 
 Або з каталогу `Lab6`:
