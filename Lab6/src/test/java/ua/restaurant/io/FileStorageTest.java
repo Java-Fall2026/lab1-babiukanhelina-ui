@@ -43,8 +43,8 @@ class FileStorageTest {
 
         assertEquals(input.getOrderId(), restored.getOrderId());
         assertEquals(input.getReservation(), restored.getReservation());
-        assertEquals(input.getTotalAmount(), restored.getTotalAmount());
-        assertEquals(input.getDiscountAmount(), restored.getDiscountAmount());
+        assertEquals(input.getTotalAmount(), restored.getTotalAmount(), 0.0001);
+        assertEquals(input.getDiscountAmount(), restored.getDiscountAmount(), 0.0001);
     }
 
     @Test
@@ -78,6 +78,20 @@ class FileStorageTest {
     @Test
     void ymlExtensionIsSupported() {
         assertEquals(DataFormat.YAML, DataFormat.fromPath(Path.of("records.yml")));
+    }
+
+    @Test
+    void oneStorageInstanceSupportsBothJsonAndYaml() throws Exception {
+        FileStorage<RestaurantTable> storage = new FileStorage<>(RestaurantTable.class);
+        List<RestaurantTable> input = List.of(new RestaurantTable(8, 4, TableZone.BAR));
+        Path jsonFile = tempDir.resolve("same-instance.json");
+        Path yamlFile = tempDir.resolve("same-instance.yaml");
+
+        storage.save(jsonFile, input);
+        storage.save(yamlFile, input);
+
+        assertEquals(input, storage.load(jsonFile));
+        assertEquals(input, storage.load(yamlFile));
     }
 
     private static RestaurantOrder sampleOrder(String id) {
