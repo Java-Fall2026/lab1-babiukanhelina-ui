@@ -104,6 +104,22 @@ class DataLoaderTest {
     }
 
     @Test
+    void yamlFileIsValidatedRecordByRecord() throws Exception {
+        Path file = tempDir.resolve("tables.yaml");
+        new FileStorage<>(RestaurantTable.class).save(file, java.util.List.of(
+                new RestaurantTable(3, 4, ua.restaurant.model.TableZone.VIP),
+                new RestaurantTable(4, 0, ua.restaurant.model.TableZone.BAR)));
+        RestaurantTableRepository repository = new RestaurantTableRepository();
+
+        LoadResult result = new DataLoader<>(RestaurantTable.class, validator,
+                repository, RestaurantTable::identity).load(file);
+
+        assertEquals(2, result.readCount());
+        assertEquals(1, result.addedCount());
+        assertEquals(1, result.rejected().size());
+    }
+
+    @Test
     void missingPropertyErrorContainsKeyName() {
         IllegalArgumentException exception = assertThrows(IllegalArgumentException.class,
                 () -> new AppProperties(new Properties()).path("tables.path"));
