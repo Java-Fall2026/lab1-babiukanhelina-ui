@@ -10,7 +10,9 @@ import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.PositiveOrZero;
 import jakarta.validation.constraints.Size;
 import java.util.Objects;
+import ua.restaurant.validation.ValidDiscount;
 
+@ValidDiscount
 public class RestaurantOrder implements Comparable<RestaurantOrder> {
     @NotBlank(message = "Номер замовлення не може бути порожнім")
     @Size(min = 4, max = 20, message = "Номер замовлення має містити від 4 до 20 символів")
