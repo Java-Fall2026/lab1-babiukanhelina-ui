@@ -42,6 +42,8 @@ public final class Main {
             printSummary("Замовлення", orderResult);
             new DataLoader<>(RestaurantTable.class, validator, tables,
                     RestaurantTable::identity).load(brokenPath);
+            orders.add(new RestaurantOrder("ORD-DEMO", java.time.LocalDate.now(), 450.00, 25.00));
+            System.out.println("До репозиторію додано демонстраційне замовлення ORD-DEMO.");
             FileStorage<RestaurantOrder> storage = new FileStorage<>(RestaurantOrder.class);
             storage.save(savedPath, orders.findAll());
             List<RestaurantOrder> restored = storage.load(savedPath);
