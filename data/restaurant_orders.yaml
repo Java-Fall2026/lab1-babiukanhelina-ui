@@ -253,7 +253,7 @@
     status: "CONFIRMED"
   totalAmount: 1250
   discountAmount: 40
-- orderId: "bad"
+- orderId: "ord-016"
   reservation:
     customer:
       phone: "+380501234514"
