@@ -36,6 +36,9 @@ public class DataLoader<T> {
         List<T> records;
         try {
             records = storage.load(path);
+            if (records == null) {
+                throw new IOException("The data file must contain a list of records.");
+            }
         } catch (IOException | RuntimeException exception) {
             rejected.add(new RejectedRecord(0, "file",
                     "Не вдалося прочитати файл: " + exception.getMessage()));
