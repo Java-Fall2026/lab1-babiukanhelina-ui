@@ -12,6 +12,13 @@ public class ReservationTimeValidator
         if (value == null || value.getStartTime() == null || value.getEndTime() == null) {
             return true;
         }
-        return value.getEndTime().isAfter(value.getStartTime());
+        if (value.getEndTime().isAfter(value.getStartTime())) {
+            return true;
+        }
+        context.disableDefaultConstraintViolation();
+        context.buildConstraintViolationWithTemplate(context.getDefaultConstraintMessageTemplate())
+                .addPropertyNode("endTime")
+                .addConstraintViolation();
+        return false;
     }
 }
