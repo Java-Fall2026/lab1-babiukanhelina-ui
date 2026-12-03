@@ -106,6 +106,21 @@ class ValidationTest {
         assertHasField(order("ORD-205", 100.0, -1.0, validReservation()), "discountAmount");
     }
 
+    @Test
+    void reservationGuestCountCannotExceedTableCapacity() {
+        Reservation invalidReservation = new Reservation(
+                validCustomer(), validTable(), LocalDate.of(2026, 11, 20),
+                LocalTime.of(18, 0), LocalTime.of(19, 0), 5, ReservationStatus.CONFIRMED);
+        assertTrue(validator.validate(order("ORD-206", 100.0, 0.0, invalidReservation))
+                .stream().anyMatch(v -> v.getPropertyPath().toString().equals("reservation.guestCount")));
+    }
+
+    @Test
+    void discountCannotExceedOrderTotal() {
+        assertTrue(validator.validate(order("ORD-207", 100.0, 150.0, validReservation()))
+                .stream().anyMatch(v -> v.getPropertyPath().toString().equals("discountAmount")));
+    }
+
     private static void assertHasField(Object value, String field) {
         assertTrue(validator.validate(value).stream()
                 .anyMatch(v -> v.getPropertyPath().toString().equals(field)));
